@@ -11,8 +11,11 @@ VoiceCloning is a personal voice cloning and text-to-speech web application. It 
 ```bash
 npm run dev          # Start development server at http://localhost:3000
 npm run build        # Production build
+npm run start        # Start production server
 npm run lint         # ESLint check
-npm run db:push      # Sync database schema (use for schema changes)
+npm run db:generate  # Generate migration files from schema changes
+npm run db:migrate   # Run pending migrations
+npm run db:push      # Sync database schema directly (dev only, skips migrations)
 npm run db:studio    # Open Drizzle Studio for database inspection
 ```
 
@@ -34,7 +37,7 @@ src/app/
 └── api/             # REST API endpoints
 ```
 
-Route groups `(auth)` and `(dashboard)` share different layouts. All routes except auth-related ones are protected by `middleware.ts`.
+Route groups `(auth)` and `(dashboard)` share different layouts. All routes except auth-related ones are protected by `middleware.ts` (located at project root).
 
 ### Core Libraries
 
@@ -53,8 +56,11 @@ Key pattern: Redundant storage of `fishModelId` and `voiceModelTitle` in `tts_hi
 
 ### API Design
 
-- `POST /api/voices` - Create voice model (multipart FormData with audio file)
+- `POST /api/auth/setup` - Initial admin user setup
+- `GET/POST /api/voices` - List/Create voice models (POST uses multipart FormData)
+- `GET/DELETE /api/voices/[id]` - Get/Delete specific voice model
 - `POST /api/tts` - Generate speech (returns audio Buffer with `X-History-Id` header)
+- `GET/DELETE /api/history` - List/Delete TTS history records
 - TTS audio files stored in `./storage/audio/` only when user opts to save
 
 ### Data Flow
