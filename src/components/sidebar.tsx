@@ -9,7 +9,7 @@ import { Home, Mic, Volume2, History, LogOut, Plus } from "lucide-react";
 
 const navigation = [
   { name: "首页", href: "/", icon: Home },
-  { name: "声音模型", href: "/voices", icon: Mic },
+  { name: "声音模型", href: "/voices", icon: Mic, textClass: "text-red-500" },
   { name: "创建声音", href: "/voices/new", icon: Plus },
   { name: "文本转语音", href: "/tts", icon: Volume2 },
   { name: "历史记录", href: "/history", icon: History },
@@ -37,7 +37,7 @@ export function Sidebar() {
                 className={cn("w-full justify-start", isActive && "bg-secondary")}
               >
                 <item.icon className="h-4 w-4 mr-3" />
-                {item.name}
+                <span className={item.textClass}>{item.name}</span>
               </Button>
             </Link>
           );

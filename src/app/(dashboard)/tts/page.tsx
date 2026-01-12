@@ -210,12 +210,12 @@ function TTSContent() {
         <CardContent className="space-y-6">
           <div className="space-y-2">
             <Label>选择声音</Label>
-            <Select value={voiceId} onValueChange={setVoiceId}>
+            <Select value={voiceId || "default"} onValueChange={(v) => setVoiceId(v === "default" ? "" : v)}>
               <SelectTrigger>
                 <SelectValue placeholder="默认声音" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">默认声音</SelectItem>
+                <SelectItem value="default">默认声音</SelectItem>
                 {loading ? (
                   <SelectItem value="_loading" disabled>
                     加载中...

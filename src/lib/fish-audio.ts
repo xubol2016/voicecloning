@@ -1,4 +1,30 @@
+import { ProxyAgent, fetch as undiciFetch, FormData as UndiciFormData } from "undici";
+
 const FISH_AUDIO_BASE_URL = "https://api.fish.audio";
+
+// 获取代理配置
+function getProxyAgent(): ProxyAgent | undefined {
+  const proxyUrl = process.env.HTTPS_PROXY || process.env.HTTP_PROXY;
+  if (proxyUrl) {
+    return new ProxyAgent(proxyUrl);
+  }
+  return undefined;
+}
+
+// 使用代理的 fetch
+async function proxyFetch(
+  url: string,
+  options: RequestInit = {}
+): Promise<Response> {
+  const agent = getProxyAgent();
+  if (agent) {
+    return undiciFetch(url, {
+      ...options,
+      dispatcher: agent,
+    } as Parameters<typeof undiciFetch>[1]) as unknown as Response;
+  }
+  return fetch(url, options);
+}
 
 interface TTSOptions {
   text: string;
@@ -114,7 +140,7 @@ class FishAudioClient {
       body.prosody = prosody;
     }
 
-    const response = await fetch(`${FISH_AUDIO_BASE_URL}/v1/tts`, {
+    const response = await proxyFetch(`${FISH_AUDIO_BASE_URL}/v1/tts`, {
       method: "POST",
       headers: this.getHeaders("application/json"),
       body: JSON.stringify(body),
@@ -140,6 +166,49 @@ class FishAudioClient {
       enhanceAudioQuality = false,
     } = options;
 
+    const agent = getProxyAgent();
+
+    // 将 Blob/File 转换为 Buffer
+    const arrayBuffer = await audioFile.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+
+    if (agent) {
+      // 使用 undici 的 FormData
+      const formData = new UndiciFormData();
+      formData.append("type", "tts");
+      formData.append("title", title);
+      formData.append("train_mode", "fast");
+      formData.append("visibility", visibility);
+      formData.append("voices", new Blob([buffer]), audioFileName);
+
+      if (description) {
+        formData.append("description", description);
+      }
+      if (transcript) {
+        formData.append("texts", transcript);
+      }
+      if (enhanceAudioQuality) {
+        formData.append("enhance_audio_quality", "true");
+      }
+
+      const response = await undiciFetch(`${FISH_AUDIO_BASE_URL}/model`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${this.apiKey}`,
+        },
+        body: formData,
+        dispatcher: agent,
+      });
+
+      if (!response.ok) {
+        const error = await response.text();
+        throw new Error(`Create model failed: ${response.status} - ${error}`);
+      }
+
+      return response.json() as Promise<ModelResponse>;
+    }
+
+    // 不使用代理时，使用原生 FormData
     const formData = new FormData();
     formData.append("type", "tts");
     formData.append("title", title);
@@ -198,7 +267,7 @@ class FishAudioClient {
       params.append("title", title);
     }
 
-    const response = await fetch(
+    const response = await proxyFetch(
       `${FISH_AUDIO_BASE_URL}/model?${params.toString()}`,
       {
         method: "GET",
@@ -216,7 +285,7 @@ class FishAudioClient {
 
   // 获取模型详情
   async getModel(modelId: string): Promise<ModelResponse> {
-    const response = await fetch(`${FISH_AUDIO_BASE_URL}/model/${modelId}`, {
+    const response = await proxyFetch(`${FISH_AUDIO_BASE_URL}/model/${modelId}`, {
       method: "GET",
       headers: this.getHeaders(),
     });
@@ -231,7 +300,7 @@ class FishAudioClient {
 
   // 删除模型
   async deleteModel(modelId: string): Promise<void> {
-    const response = await fetch(`${FISH_AUDIO_BASE_URL}/model/${modelId}`, {
+    const response = await proxyFetch(`${FISH_AUDIO_BASE_URL}/model/${modelId}`, {
       method: "DELETE",
       headers: this.getHeaders(),
     });
