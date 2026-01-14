@@ -28,8 +28,35 @@ export async function POST(request: NextRequest) {
       saveToLocal = false,
     } = body;
 
+    // Validate text input
     if (!text || text.trim().length === 0) {
       return NextResponse.json({ error: "文本内容不能为空" }, { status: 400 });
+    }
+
+    // Server-side text length validation (defense in depth)
+    const MAX_TEXT_LENGTH = 5000;
+    if (text.length > MAX_TEXT_LENGTH) {
+      return NextResponse.json(
+        { error: `文本长度不能超过 ${MAX_TEXT_LENGTH} 个字符` },
+        { status: 400 }
+      );
+    }
+
+    // Validate speed parameter range
+    if (typeof speed !== "number" || speed < 0.5 || speed > 2.0) {
+      return NextResponse.json(
+        { error: "语速参数必须在 0.5 到 2.0 之间" },
+        { status: 400 }
+      );
+    }
+
+    // Validate format parameter
+    const ALLOWED_FORMATS = ["mp3", "wav", "opus"];
+    if (!ALLOWED_FORMATS.includes(format)) {
+      return NextResponse.json(
+        { error: "不支持的音频格式" },
+        { status: 400 }
+      );
     }
 
     // 获取声音模型信息
